@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   native:
-    if: vars.LOGSEQ_NATIVE_CI_APPROVED == 'approved'
+    if: vars.LOGSEQ_NATIVE_CI_APPROVED == 'approved' && github.sha == vars.LOGSEQ_NATIVE_SOURCE_SHA
     runs-on: macos-15
     timeout-minutes: 15
     env:
