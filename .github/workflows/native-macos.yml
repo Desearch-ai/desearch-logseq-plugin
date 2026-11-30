@@ -1,0 +1,60 @@
+# Manual verification only: no automatic triggers.
+name: Native macOS Logseq verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: vars.LOGSEQ_NATIVE_CI_APPROVED == 'approved' && github.sha == vars.LOGSEQ_NATIVE_SOURCE_SHA
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      LOGSEQ_NATIVE_CI_APPROVED: ${{ vars.LOGSEQ_NATIVE_CI_APPROVED }}
+      EXPECTED_SOURCE_SHA: ${{ vars.LOGSEQ_NATIVE_SOURCE_SHA }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Refuse unpinned runner or source
+        shell: bash
+        run: |
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$ImageVersion" = 20261130.0572.1
+          test "$GITHUB_SHA" = "$EXPECTED_SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.16.0
+      - name: Build from clean source
+        shell: bash
+        run: |
+          npm install --global npm@11.13.0 --ignore-scripts
+          npm ci
+          npm test
+          npm run lint
+          npm run build
+          npm run package
+      - name: Download exact official runtime
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/logseq-native/runtime"
+          curl --fail --location --silent --show-error https://github.com/logseq/logseq/releases/download/2.0.2/Logseq-darwin-arm64-2.0.2.zip -o "$RUNNER_TEMP/logseq-native/Logseq.zip"
+          printf '%s  %s\n' ffd6e086ba6f68a4748f80eaa8b38244a9cf78b05c076343d75e0230fe9440b4 "$RUNNER_TEMP/logseq-native/Logseq.zip" | shasum -a 256 --check
+          ditto -x -k "$RUNNER_TEMP/logseq-native/Logseq.zip" "$RUNNER_TEMP/logseq-native/runtime"
+      - name: Native search and insertion
+        env:
+          DESEARCH_QA_API_KEY: ${{ secrets.DESEARCH_QA_API_KEY }}
+        run: node scripts/native-macos-smoke.js
+      - name: Sanitized verification artifacts
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: logseq-native-macos-verification
+          retention-days: 7
+          path: |
+            verification/native-critical.json
+            verification/native-secret-scan.json
+            verification/native-results.png
