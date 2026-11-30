@@ -1,8 +1,6 @@
 # Candidate only: this directory is not activated by GitHub Actions.
 name: Native macOS Logseq verification
 on:
-  push:
-    branches: [oto/logseq-plugin-0.1.0]
   workflow_dispatch:
 permissions:
   contents: read
