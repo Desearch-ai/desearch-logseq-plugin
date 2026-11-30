@@ -1,0 +1,131 @@
+[
+  {
+    "name": "@logseq/libs",
+    "version": "0.3.6",
+    "license": "See source root AGPL-3.0",
+    "sourceArchive": "logseq-libs-0.3.6.tgz",
+    "integrity": "sha512-b2ce9kGXA1odCbpAMhfLQCdLn1ga2en0cGMibNeg7RvRBDpUzNu7oksRw+Fi9xF873+bOBV2+i2TlxIcg8egnw==",
+    "notices": []
+  },
+  {
+    "name": "@types/trusted-types",
+    "version": "2.0.7",
+    "license": "MIT",
+    "sourceArchive": "types-trusted-types-2.0.7.tgz",
+    "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "change-case",
+    "version": "5.4.4",
+    "license": "MIT",
+    "sourceArchive": "change-case-5.4.4.tgz",
+    "integrity": "sha512-HRQyTk2/YPEkt9TnUPbOpr64Uw3KOicFWPVBb+xiHvd6eBx/qPr9xqfBFDT8P2vWsvvz4jbEkfDe71W3VyNu2w==",
+    "notices": ["third-party/licenses/change-case/MIT-LICENSE.txt"]
+  },
+  {
+    "name": "csstype",
+    "version": "3.2.3",
+    "license": "MIT",
+    "sourceArchive": "csstype-3.2.3.tgz",
+    "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "debug",
+    "version": "4.4.3",
+    "license": "MIT",
+    "sourceArchive": "debug-4.4.3.tgz",
+    "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "deepmerge",
+    "version": "4.3.1",
+    "license": "MIT",
+    "sourceArchive": "deepmerge-4.3.1.tgz",
+    "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==",
+    "notices": ["license.txt"]
+  },
+  {
+    "name": "dompurify",
+    "version": "3.4.18",
+    "license": "(MPL-2.0 OR Apache-2.0)",
+    "sourceArchive": "dompurify-3.4.18.tgz",
+    "integrity": "sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg==",
+    "notices": ["LICENSE", "LICENSE-MPL"]
+  },
+  {
+    "name": "eventemitter3",
+    "version": "5.0.4",
+    "license": "MIT",
+    "sourceArchive": "eventemitter3-5.0.4.tgz",
+    "integrity": "sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "fast-deep-equal",
+    "version": "3.1.3",
+    "license": "MIT",
+    "sourceArchive": "fast-deep-equal-3.1.3.tgz",
+    "integrity": "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "inherits",
+    "version": "2.0.3",
+    "license": "ISC",
+    "sourceArchive": "inherits-2.0.3.tgz",
+    "integrity": "sha512-x00IRNXNy63jwGkJmzPigoySHbaqpNuzKbBOmzK+g2OdZpQ9w+sxCN+VSB3ja7IAge2OP2qpfxTjeNcyjmW1uw==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "lodash-es",
+    "version": "4.18.1",
+    "license": "MIT",
+    "sourceArchive": "lodash-es-4.18.1.tgz",
+    "integrity": "sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "ms",
+    "version": "2.1.3",
+    "license": "MIT",
+    "sourceArchive": "ms-2.1.3.tgz",
+    "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
+    "notices": ["license.md"]
+  },
+  {
+    "name": "path",
+    "version": "0.12.7",
+    "license": "MIT",
+    "sourceArchive": "path-0.12.7.tgz",
+    "integrity": "sha512-aXXC6s+1w7otVF9UletFkFcDsJeO7lSZBPUQhtb5O0xJe8LtYhj/GxldoL09bBj9+ZmE2hNoHqQSFMN5fikh4Q==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "process",
+    "version": "0.11.10",
+    "license": "MIT",
+    "sourceArchive": "process-0.11.10.tgz",
+    "integrity": "sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "util",
+    "version": "0.10.4",
+    "license": "MIT",
+    "sourceArchive": "util-0.10.4.tgz",
+    "integrity": "sha512-0Pm9hTQ3se5ll1XihRic3FDIku70C+iHUdT/W926rSgHV5QgXsYbKZN8MSC3tJtSkhuROzvsQjAaFENRXr+19A==",
+    "notices": ["LICENSE"]
+  },
+  {
+    "name": "@babel/helpers",
+    "version": "7.28.6",
+    "license": "MIT",
+    "role": "regenerator helpers embedded by SDK Babel build",
+    "sourceArchive": "babel-helpers-7.28.6.tgz",
+    "integrity": "sha512-xOBvwq86HHdB7WUDTfKfT/Vuxh7gElQ+Sfti2Cy6yIWNW05P8iUslOVcZ4/sKbE+/jQaukQAdz/gf3724kYdqw==",
+    "notices": ["Babel-helpers-MIT.txt"]
+  }
+]
