@@ -1,22 +1,24 @@
-# Manual verification only: no automatic triggers.
+# Independent retained-artifact QA only; no automatic triggers or rebuild.
 name: Native macOS Logseq verification
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   native:
-    if: vars.LOGSEQ_NATIVE_CI_APPROVED == 'approved' && github.sha == vars.LOGSEQ_NATIVE_SOURCE_SHA
+    if: vars.LOGSEQ_NATIVE_CI_APPROVED == 'approved' && github.sha == vars.LOGSEQ_NATIVE_QA_WRAPPER_SHA && vars.LOGSEQ_NATIVE_SOURCE_SHA == '2316edbd5ac471b58b2b6388ff25c6f2ab26030e' && github.ref == 'refs/heads/oto/logseq-retained-qa' && github.run_attempt == 1
     runs-on: macos-15
     timeout-minutes: 15
     env:
       LOGSEQ_NATIVE_CI_APPROVED: ${{ vars.LOGSEQ_NATIVE_CI_APPROVED }}
-      EXPECTED_SOURCE_SHA: ${{ vars.LOGSEQ_NATIVE_SOURCE_SHA }}
+      EXPECTED_SOURCE_SHA: "2316edbd5ac471b58b2b6388ff25c6f2ab26030e"
+      EXPECTED_WORKFLOW_SHA: ${{ vars.LOGSEQ_NATIVE_QA_WRAPPER_SHA }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Refuse unpinned runner or source
+      - name: Refuse unpinned runner or workflow
         shell: bash
         run: |
           test "$RUNNER_OS" = macOS
@@ -28,20 +30,36 @@ jobs:
           esac
           test "$(sw_vers -productVersion)" = 15.8.2
           test "$(sw_vers -buildVersion)" = 24H232
-          test "$GITHUB_SHA" = "$EXPECTED_SOURCE_SHA"
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$EXPECTED_WORKFLOW_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_WORKFLOW_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: "2316edbd5ac471b58b2b6388ff25c6f2ab26030e"
+          path: product
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.16.0
-      - name: Build from clean source
+      - name: Check wrapper without launching an app
+        run: node --test ci/retained-qa/qa-wrapper.test.js
+      - name: Download and validate original retained artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api repos/Desearch-ai/desearch-logseq-plugin/actions/artifacts/15445301342 > "$RUNNER_TEMP/original-artifact.json"
+          gh api repos/Desearch-ai/desearch-logseq-plugin/actions/artifacts/15445301342/zip > "$RUNNER_TEMP/original-artifact.zip"
+          python3 ci/retained-qa/ingest.py "$RUNNER_TEMP/original-artifact.zip" "$RUNNER_TEMP/original-artifact.json" product
+      - name: Install exact test dependencies without rebuilding the candidate
+        working-directory: product
         shell: bash
         run: |
           npm install --global npm@11.13.0 --ignore-scripts
           npm ci
           npm test
           npm run lint
-          npm run build
-          npm run package
       - name: Download exact official runtime
         shell: bash
         run: |
@@ -49,19 +67,22 @@ jobs:
           curl --fail --location --silent --show-error https://github.com/logseq/logseq/releases/download/2.0.2/Logseq-darwin-arm64-2.0.2.zip -o "$RUNNER_TEMP/logseq-native/Logseq.zip"
           printf '%s  %s\n' ffd6e086ba6f68a4748f80eaa8b38244a9cf78b05c076343d75e0230fe9440b4 "$RUNNER_TEMP/logseq-native/Logseq.zip" | shasum -a 256 --check
           ditto -x -k "$RUNNER_TEMP/logseq-native/Logseq.zip" "$RUNNER_TEMP/logseq-native/runtime"
-      - name: Native search and insertion
+      - name: Independent retained ZIP search and insertion
+        working-directory: product
         env:
           DESEARCH_QA_API_KEY: ${{ secrets.DESEARCH_QA_API_KEY }}
-        run: node scripts/native-macos-smoke.js
-      - name: Sanitized verification artifacts
+        run: node ../ci/retained-qa/run.js
+      - name: Sanitized independent verification artifacts
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: logseq-native-macos-verification
+          name: logseq-independent-retained-qa
           retention-days: 7
           path: |
-            verification/native-critical.json
-            verification/native-secret-scan.json
-            verification/native-results.png
-            verification/tested-artifact.json
-            artifacts/desearch-logseq-plugin-0.1.0.zip
+            product/verification/native-critical.json
+            product/verification/native-secret-scan.json
+            product/verification/native-results.png
+            product/verification/tested-artifact.json
+            product/verification/retained-ingestion.json
+            product/verification/qa-bindings.json
+            product/artifacts/desearch-logseq-plugin-0.1.0.zip
