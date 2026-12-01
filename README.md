@@ -4,7 +4,9 @@ Search the web from Logseq and insert cited links beside your selected block. Br
 
 ## Supported host
 
-The release targets **Logseq Desktop 2.0.2, macOS ARM64**, with **@logseq/libs 0.3.6**. Compatibility with other Logseq releases, operating systems and mobile clients has not been verified.
+The release targets **Logseq Desktop 2.0.2 database graphs, macOS ARM64**, with **@logseq/libs 0.3.6**. Only database graphs are supported for this release. Compatibility with file graphs, other Logseq releases, operating systems and mobile clients has not been verified.
+
+![Desearch search results in Logseq](docs/desearch-search.png)
 
 ## Build and load
 
@@ -18,7 +20,7 @@ npm run build
 npm run package
 ```
 
-Packaging also requires Python 3. It creates `artifacts/desearch-logseq-plugin-0.1.0.zip` and its SHA-256 file, including corresponding source. Extract that ZIP to a new folder. In Logseq, enable Developer mode under Settings, open Plugins, choose **Load unpacked plugin**, and select that extracted folder. This is a local installation; a marketplace release is not currently available.
+Packaging also requires Python 3. It creates `artifacts/desearch-logseq-plugin-0.1.0.zip` and its SHA-256 file, including corresponding source. Extract that ZIP to a new folder. In Logseq, enable Developer mode under Settings, open Plugins, choose **Load unpacked plugin**, and select that extracted folder. Marketplace installation depends on catalog review. The version 0.1.0 GitHub release builds a fresh ZIP from its reviewed tag. Verify the asset's SHA-256 against the checksum file and release provenance before extracting. The release runtime/source is unchanged from the native-tested product; the newly generated ZIP itself has not undergone a separate native test. See [release provenance](release/README.md).
 
 ## Use
 
@@ -38,23 +40,7 @@ The key is saved in namespaced browser localStorage in Logseq's local profile, o
 
 ## Verification
 
-`npm test` covers MCP initialization/session handling, JSON and SSE decoding, safe citations, credential input/storage/reload/clear and controlled storage-failure output. A live call can be run without putting a key in a command or file:
-
-```sh
-npm run smoke:live
-```
-
-Supply `DESEARCH_QA_API_KEY` through your secret manager's environment injection. The command saves titled results and a sanitized invalid-key outcome in `verification/live-smoke.json`. Never commit that directory. Native installation and graph insertion must also be checked on the supported host; mocked transport tests do not establish host compatibility.
-
-The static host-logging check uses the pinned official runtime ZIP and extracted `app.asar` without launching a GUI:
-
-```sh
-node scripts/credential-host-check.js /path/to/Logseq-darwin-arm64-2.0.2.zip /path/to/Logseq.app/Contents/Resources/app.asar
-```
-
-It reproduces the host settings logger as a positive control and checks the actual plugin credential controller without sending a key through that bridge. It uses only an invalid generated canary. Native persistence still requires the supported runtime.
-
-The manual workflow in `.github/workflows/native-macos.yml`, mirrored in `ci/native-macos.yml`, describes an isolated GitHub-hosted macOS ARM64 smoke that installs the packaged ZIP, uses the block context menu, checks credential save/reload/clear through the plugin UI, real search and insertion, host plugin logs, and invalid-key output. It retains the exact installed ZIP with member hashes and build versions. `scripts/native-macos-smoke.js` refuses local execution and unapproved or drifted host/source pins. The workflow requires an approved private CI host, exact source and host pins, and a provisioned QA secret. A prior candidate passed native search/insertion using memory-only credentials. The current credential-storage change requires a new native check; that earlier result does not establish persistence or the new artifact's behavior. Scans exclude intentional credential records in the localStorage database while checking host logs/settings and other output for leakage.
+Version 0.1.0 was tested on Logseq Desktop 2.0.2 on macOS ARM64 with @logseq/libs 0.3.6. The tested package was installed from its ZIP. Search results, explicit cited insertion, missing and invalid API key handling, and key save, plugin reload and clear were verified. Persistence across a full application restart was not tested. Compatibility with other hosts has not been verified.
 
 ## Licensing and source
 
