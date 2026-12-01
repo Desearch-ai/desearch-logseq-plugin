@@ -2,11 +2,13 @@
 import "@logseq/libs";
 import { searchWeb, publicError, resultMarkdown } from "./mcp.js";
 import { insertionTarget } from "./target.js";
+import { credentialStore, mountKeySettings } from "./credentials.js";
 
 const $ = (id) => document.getElementById(id);
 let target;
 let results = [];
 let busy = false;
+const credentials = credentialStore(() => window.localStorage);
 
 function status(message) {
   $("status").textContent = message;
@@ -41,16 +43,7 @@ function render() {
 }
 
 async function main() {
-  logseq.useSettingsSchema([
-    {
-      key: "apiKey",
-      type: "string",
-      default: "",
-      title: "Desearch API key",
-      description:
-        "Your own key from console.desearch.ai. Logseq stores plugin settings on disk; keep them out of synced or shared graphs. The key is sent only to mcp.desearch.ai.",
-    },
-  ]);
+  mountKeySettings(document, credentials);
   logseq.setMainUIInlineStyle({
     position: "fixed",
     zIndex: 1000,
@@ -75,10 +68,6 @@ async function main() {
       '<a data-on-click="openSearch" title="Search with Desearch" aria-label="Search with Desearch" style="font-size:18px">⌕</a>',
   });
   $("close").addEventListener("click", () => logseq.hideMainUI());
-  $("settings").addEventListener("click", () => {
-    logseq.hideMainUI();
-    logseq.showSettingsUI();
-  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") logseq.hideMainUI();
   });
@@ -92,7 +81,7 @@ async function main() {
     status("Searching…");
     try {
       results = await searchWeb({
-        key: logseq.settings?.apiKey,
+        key: credentials.read(),
         query: $("query").value,
       });
       render();

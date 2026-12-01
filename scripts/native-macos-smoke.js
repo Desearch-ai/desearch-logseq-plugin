@@ -35,7 +35,17 @@ if (
 const key = process.env.DESEARCH_QA_API_KEY;
 if (!key) throw new Error("QA credential environment injection required.");
 const canary = "invalid-" + randomUUID();
+const fragments = [key, canary, key.slice(0, 16), canary.slice(0, 16)];
 const root = process.cwd();
+const sdkVersion = JSON.parse(
+  await readFile(path.join(root, "node_modules/@logseq/libs/package.json")),
+).version;
+const playwrightVersion = JSON.parse(
+  await readFile(path.join(root, "node_modules/playwright/package.json")),
+).version;
+assert.equal(sdkVersion, "0.3.6");
+assert.equal(playwrightVersion, "1.61.1");
+assert.equal(process.version, "v24.16.0");
 const temp = path.join(process.env.RUNNER_TEMP, "logseq-native");
 const home = path.join(temp, "home");
 const profile = path.join(temp, "profile");
@@ -69,6 +79,13 @@ try {
   stage = "installation";
   // Load the extracted candidate ZIP, not the repository's source directory.
   const installed = path.join(temp, "installed");
+  const installedZipSha256 = createHash("sha256")
+    .update(
+      await readFile(
+        path.join(root, "artifacts/desearch-logseq-plugin-0.1.0.zip"),
+      ),
+    )
+    .digest("hex");
   execFileSync("ditto", [
     "-x",
     "-k",
@@ -88,9 +105,7 @@ try {
   await page.waitForFunction(() =>
     Boolean(document.querySelector('iframe[src*="/external/"]')),
   );
-  const frame = page
-    .frames()
-    .find((frame) => frame.url().includes("/external/"));
+  let frame = page.frames().find((frame) => frame.url().includes("/external/"));
   assert.ok(frame);
   await frame.waitForFunction(() => Boolean(window.logseq?.settings));
   stage = "block-context-action";
@@ -118,10 +133,88 @@ try {
     .locator("#status")
     .filter({ hasText: "Add your Desearch API key" })
     .waitFor();
-  // Keep the verification key only in memory; persistent settings entry remains a separate manual check.
-  await frame.evaluate((key) => {
-    logseq.settings.apiKey = key;
-  }, key);
+  // Use exactly the public input and storage path; no host settings mutation.
+  async function checkHostLogs() {
+    const clean = await page.evaluate((fragments) => {
+      const logs = JSON.stringify(
+        LSPluginCore.getPluginLogs("desearch-logseq-plugin"),
+      );
+      const settings = JSON.stringify(
+        LSPluginCore.ensurePlugin("desearch-logseq-plugin").settings?.toJSON(),
+      );
+      return fragments.every(
+        (value) => !logs.includes(value) && !settings.includes(value),
+      );
+    }, fragments);
+    assert.ok(
+      consoleMessages.every((message) =>
+        fragments.every((value) => !message.includes(value)),
+      ),
+      "Secret output suppressed",
+    );
+    assert.ok(clean, "Secret output suppressed");
+  }
+  async function saveKey(value) {
+    await frame.locator("#settings").click();
+    await frame.locator("#api-key").fill(value);
+    await frame.locator("#key-form button[type=submit]").click();
+    await frame
+      .locator("#key-status")
+      .filter({ hasText: "An API key is saved" })
+      .waitFor();
+    assert.equal(await frame.locator("#api-key").inputValue(), "");
+    await checkHostLogs();
+    await frame.locator("#settings").click();
+  }
+  async function reloadAndCheck(value) {
+    await page.evaluate(() => LSPluginCore.reload("desearch-logseq-plugin"));
+    await page.waitForFunction(() =>
+      Boolean(document.querySelector('iframe[src*="/external/"]')),
+    );
+    frame = page.frames().find((item) => item.url().includes("/external/"));
+    assert.ok(frame);
+    await frame.locator("#settings").waitFor({ state: "attached" });
+    const persisted = await frame.evaluate(
+      (value) =>
+        localStorage.getItem("desearch-logseq-plugin.api-key.v1") === value,
+      value,
+    );
+    assert.ok(persisted, "Credential persistence check failed");
+    await checkHostLogs();
+  }
+  async function openTarget() {
+    await page
+      .locator(`[blockid="${selected.block}"] .bullet-container`)
+      .first()
+      .click({ button: "right" });
+    await page.getByText("Desearch: search and cite", { exact: true }).click();
+    await frame.locator("#query").fill("Logseq official documentation plugins");
+  }
+  stage = "persistent-canary-save-reload";
+  await saveKey(canary);
+  await reloadAndCheck(canary);
+  await openTarget();
+  await frame.locator("#settings").click();
+  await frame.locator("#clear-key").click();
+  await frame
+    .locator("#key-status")
+    .filter({ hasText: "No API key" })
+    .waitFor();
+  await checkHostLogs();
+  await page.evaluate(() => LSPluginCore.reload("desearch-logseq-plugin"));
+  frame = page.frames().find((item) => item.url().includes("/external/"));
+  await frame.locator("#settings").waitFor({ state: "attached" });
+  assert.equal(
+    await frame.evaluate(() =>
+      localStorage.getItem("desearch-logseq-plugin.api-key.v1"),
+    ),
+    null,
+  );
+  await openTarget();
+  stage = "persistent-qa-save-reload";
+  await saveKey(key);
+  await reloadAndCheck(key);
+  await openTarget();
   const rawResponses = [];
   page.on("response", async (response) => {
     if (response.url() !== "https://mcp.desearch.ai/mcp") return;
@@ -176,9 +269,7 @@ try {
   );
   assert.ok(JSON.stringify(afterInsert).includes(links[0].url));
   stage = "invalid-key";
-  await frame.evaluate((canary) => {
-    logseq.settings.apiKey = canary;
-  }, canary);
+  await saveKey(canary);
   await frame.locator("#submit").click();
   await frame.waitForFunction(
     () => !document.querySelector("#submit").disabled,
@@ -187,20 +278,29 @@ try {
   const invalidKeyStatus = await frame.locator("#status").innerText();
   assert.match(invalidKeyStatus, /rejected the API key/);
   assert.equal(await frame.locator("#results a").count(), 0);
-  await frame.evaluate(() => {
-    logseq.settings.apiKey = "";
-  });
+  await frame.locator("#settings").click();
+  await frame.locator("#clear-key").click();
+  await frame
+    .locator("#key-status")
+    .filter({ hasText: "No API key" })
+    .waitFor();
+  await checkHostLogs();
   stage = "secret-scan";
   const record = JSON.stringify(
     {
       timestamp: new Date().toISOString(),
       sourceCommit: commit,
       host: "2.0.2",
-      sdk: "0.3.6",
+      sdk: sdkVersion,
       image: process.env.ImageVersion,
       installedFromZip: true,
       blockContextMenu: true,
-      persistentSettingsEntryVerified: false,
+      persistentSettingsEntryVerified: true,
+      credentialStorage:
+        "plugin namespaced localStorage; plaintext on isolated device",
+      canarySaveReloadClearVerified: true,
+      qaSaveReloadVerified: true,
+      hostPluginLogsAndSettingsClean: true,
       missingKey: true,
       links,
       rawToolResponses: validResponses,
@@ -217,7 +317,7 @@ try {
     JSON.stringify(rawResponses),
   ]) {
     assert.ok(
-      !value.includes(key) && !value.includes(canary),
+      fragments.every((fragment) => !value.includes(fragment)),
       "Secret output suppressed",
     );
   }
@@ -225,17 +325,25 @@ try {
   await app.close();
   app = undefined;
   let scannedFiles = 0;
+  const intentionalStorageFiles = [];
   async function scan(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) await scan(file);
       else if (entry.isFile()) {
         const bytes = await readFile(file);
-        assert.ok(
-          !bytes.includes(Buffer.from(key)) &&
-            !bytes.includes(Buffer.from(canary)),
-          "Secret output suppressed",
+        const containsCredential = fragments.some(
+          (value) =>
+            bytes.includes(Buffer.from(value)) ||
+            bytes.includes(Buffer.from(value, "utf16le")),
         );
+        // Browser storage is the intended persistence destination, not a log.
+        // LevelDB can retain old records after logical clear; do not claim erasure.
+        const relative = path.relative(profile, file).split(path.sep).join("/");
+        const intentional = /^Local Storage\/leveldb\/[^/]+$/.test(relative);
+        if (containsCredential && intentional)
+          intentionalStorageFiles.push(relative);
+        else assert.ok(!containsCredential, "Secret output suppressed");
         scannedFiles++;
       }
     }
@@ -247,12 +355,16 @@ try {
     path.join(output, "native-secret-scan.json"),
     JSON.stringify(
       {
-        realKeyAbsent: true,
-        canaryAbsent: true,
+        credentialsAbsentOutsideIntentionalStorage: true,
+        hostPluginLogsAndSettingsClean: true,
+        intentionalStorageFiles,
+        logicalClearVerified: true,
+        secureDiskErasureClaimed: false,
         scannedFiles,
         scopes: [
           "isolated home",
-          "isolated profile",
+          "isolated profile excluding namespaced credential localStorage database records",
+          "host plugin log buffer and host settings after each save/reload/clear",
           "verification artifacts",
           "renderer console and MCP response bodies",
         ],
@@ -261,7 +373,71 @@ try {
       2,
     ) + "\n",
   );
-  console.log("Native macOS verification passed; sanitized artifacts saved.");
+  // Hash the very ZIP installed above; retain it with all members and build facts.
+  const candidatePath = path.join(
+    root,
+    "artifacts/desearch-logseq-plugin-0.1.0.zip",
+  );
+  const members = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-c",
+        "import sys,zipfile,hashlib,json; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({n:hashlib.sha256(z.read(n)).hexdigest() for n in sorted(z.namelist())}))",
+        candidatePath,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  assert.equal(
+    createHash("sha256")
+      .update(await readFile(candidatePath))
+      .digest("hex"),
+    installedZipSha256,
+  );
+  for (const [name, hash] of Object.entries(members)) {
+    assert.equal(
+      createHash("sha256")
+        .update(await readFile(path.join(installed, name)))
+        .digest("hex"),
+      hash,
+    );
+  }
+  await writeFile(
+    path.join(output, "tested-artifact.json"),
+    JSON.stringify(
+      {
+        sourceCommit: commit,
+        zip: "desearch-logseq-plugin-0.1.0.zip",
+        zipSha256: createHash("sha256")
+          .update(await readFile(candidatePath))
+          .digest("hex"),
+        members,
+        build: buildInfo,
+        toolchain: {
+          node: process.version,
+          npm: execFileSync("npm", ["--version"], { encoding: "utf8" }).trim(),
+          playwright: playwrightVersion,
+          sdk: sdkVersion,
+        },
+        runtime: {
+          version: "2.0.2",
+          archiveSha256: createHash("sha256").update(archive).digest("hex"),
+          image: process.env.ImageVersion,
+          osVersion,
+          osBuild,
+          arch: process.arch,
+        },
+        candidateOfRecord: true,
+        localByteEqualityClaimed: false,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.log(
+    "Native macOS verification passed; exact tested ZIP and sanitized artifacts retained.",
+  );
 } catch {
   // Playwright/transport exceptions can include evaluated arguments: never print them.
   await rm(path.join(output, "native-critical.json"), { force: true });

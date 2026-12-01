@@ -63,3 +63,5 @@ jobs:
             verification/native-critical.json
             verification/native-secret-scan.json
             verification/native-results.png
+            verification/tested-artifact.json
+            artifacts/desearch-logseq-plugin-0.1.0.zip

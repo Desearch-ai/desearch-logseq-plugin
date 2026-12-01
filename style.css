@@ -84,6 +84,12 @@ small {
   color: #4e626f;
   font-size: 13px;
 }
+#key-settings {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #748995;
+  border-radius: 6px;
+}
 #status {
   min-height: 24px;
 }

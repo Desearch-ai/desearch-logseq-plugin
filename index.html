@@ -39,6 +39,28 @@
         <button id="settings">API key settings</button
         ><button id="insert" hidden>Insert cited results</button>
       </div>
+      <section id="key-settings" aria-label="API key settings" hidden>
+        <form id="key-form">
+          <label for="api-key">Desearch API key</label>
+          <div class="query">
+            <input
+              id="api-key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <button type="submit">Save key</button>
+          </div>
+        </form>
+        <p class="privacy">
+          Saved in this plugin's local browser storage on this device. This is
+          not an encrypted vault. The key is sent only to mcp.desearch.ai when
+          you search.
+        </p>
+        <button id="clear-key" type="button">Clear saved key</button>
+        <p id="key-status" role="status" aria-live="polite"></p>
+      </section>
       <p id="status" role="status" aria-live="polite">
         Add your API key in settings to begin.
       </p>
