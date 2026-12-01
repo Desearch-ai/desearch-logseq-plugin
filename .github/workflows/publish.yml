@@ -1,0 +1,59 @@
+name: Build Logseq release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: logseq-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Desearch-ai/desearch-logseq-plugin' && github.event.release.tag_name == 'v0.1.0' && !github.event.release.draft && !github.event.release.prerelease && vars.LOGSEQ_RELEASE_SOURCE_SHA == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.16.0
+      - name: Verify host and release source
+        env:
+          APPROVED_SOURCE: ${{ vars.LOGSEQ_RELEASE_SOURCE_SHA }}
+        run: |
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$APPROVED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse refs/tags/v0.1.0)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          cat /etc/os-release
+          python3 --version
+          printf 'ImageOS=%s ImageVersion=%s\n' "$ImageOS" "$ImageVersion"
+      - name: Build and package the tagged product
+        run: |
+          npm install --global npm@11.13.0 --ignore-scripts
+          test "$(node --version)" = v24.16.0
+          test "$(npm --version)" = 11.13.0
+          npm ci
+          npm test
+          npm run lint
+          npm run build
+          npm run package
+          python3 release/verify.py artifacts/desearch-logseq-plugin-0.1.0.zip --expected-source "$GITHUB_SHA" > "$RUNNER_TEMP/package-verification.json"
+          RELEASE_PACKAGE_PATH="$PWD/artifacts/desearch-logseq-plugin-0.1.0.zip" python3 -m unittest discover -s release -p 'test_*.py'
+      - name: Attach and read back the verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOGSEQ_RELEASE_SOURCE_SHA: ${{ vars.LOGSEQ_RELEASE_SOURCE_SHA }}
+        run: bash release/attach.sh
