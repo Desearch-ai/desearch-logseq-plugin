@@ -1,4 +1,4 @@
-# Candidate only: this directory is not activated by GitHub Actions.
+# Manual verification only: no automatic triggers.
 name: Native macOS Logseq verification
 on:
   workflow_dispatch:
@@ -22,7 +22,12 @@ jobs:
           test "$RUNNER_OS" = macOS
           test "$RUNNER_ARCH" = ARM64
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$ImageVersion" = 20261130.0572.1
+          case "$ImageVersion" in
+            20261123.0558.1|20261130.0572.1) ;;
+            *) exit 1 ;;
+          esac
+          test "$(sw_vers -productVersion)" = 15.8.2
+          test "$(sw_vers -buildVersion)" = 24H232
           test "$GITHUB_SHA" = "$EXPECTED_SOURCE_SHA"
           test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020

@@ -10,7 +10,24 @@ import { approvedNativeHost } from "./native-host.js";
 const commit = execFileSync("git", ["rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();
-if (!approvedNativeHost(process.env, process.platform, process.arch, commit)) {
+const osVersion =
+  process.platform === "darwin"
+    ? execFileSync("sw_vers", ["-productVersion"], { encoding: "utf8" }).trim()
+    : "";
+const osBuild =
+  process.platform === "darwin"
+    ? execFileSync("sw_vers", ["-buildVersion"], { encoding: "utf8" }).trim()
+    : "";
+if (
+  !approvedNativeHost(
+    process.env,
+    process.platform,
+    process.arch,
+    commit,
+    osVersion,
+    osBuild,
+  )
+) {
   throw new Error(
     "Native GUI launch refused: approved isolated macOS CI host, image and source pins required.",
   );

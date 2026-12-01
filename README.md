@@ -46,7 +46,7 @@ npm run smoke:live
 
 Supply `DESEARCH_QA_API_KEY` through your secret manager's environment injection. The command saves titled results and a sanitized invalid-key outcome in `verification/live-smoke.json`. Never commit that directory. Native installation and graph insertion must also be checked on the supported host; mocked transport tests do not establish host compatibility.
 
-The candidate workflow in `ci/native-macos.yml` is inactive. It describes an isolated GitHub-hosted macOS ARM64 smoke that installs the packaged ZIP, uses the block context menu, checks real search and insertion, and scans invalid-key output. `scripts/native-macos-smoke.js` refuses local execution and unapproved or drifted host/source pins. The workflow requires an authorized private CI host and a separately provisioned QA secret before activation; no native-host pass is claimed yet.
+The manual workflow in `.github/workflows/native-macos.yml`, mirrored in `ci/native-macos.yml`, describes an isolated GitHub-hosted macOS ARM64 smoke that installs the packaged ZIP, uses the block context menu, checks real search and insertion, and scans invalid-key output. `scripts/native-macos-smoke.js` refuses local execution and unapproved or drifted host/source pins. The workflow requires an approved private CI host, exact source and host pins, and a provisioned QA secret. Its first attempt stopped before native launch because the allocated image differed from the pin; no native-host pass is claimed yet.
 
 ## Licensing and source
 
