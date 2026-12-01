@@ -1,0 +1,41 @@
+# Promote the exact ZIP already built and tested by native-macos.yml.
+# Manual only: v0.1.0 deliberately stays on its original product commit.
+name: Publish retained Logseq release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish only after final payload review and release approval
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: logseq-release-v0.1.0
+  cancel-in-progress: false
+jobs:
+  retained-release:
+    if: github.repository == 'Desearch-ai/desearch-logseq-plugin' && github.ref == 'refs/heads/main' && vars.LOGSEQ_RELEASE_PREPARATION_SHA == github.sha && (!inputs.publish || vars.LOGSEQ_RELEASE_APPROVED == '2316edbd5ac471b58b2b6388ff25c6f2ab26030e:de53b69b0655636a9cba696e85c25b9a8c5b0eefb0de65d5349e6ddba5f4d5ed')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify or publish the successful retained build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOGSEQ_RELEASE_APPROVED: ${{ vars.LOGSEQ_RELEASE_APPROVED }}
+          PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          if [[ "$PUBLISH" == true ]]; then
+            bash release/prepare.sh --publish
+          else
+            bash release/prepare.sh --verify
+          fi
