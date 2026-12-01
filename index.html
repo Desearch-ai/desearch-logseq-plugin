@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://mcp.desearch.ai; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+    />
+    <title>Desearch</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main aria-label="Desearch web search">
+      <header>
+        <div>
+          <h1>Desearch</h1>
+          <p>Search the web. Keep the sources in your graph.</p>
+        </div>
+        <button id="close" aria-label="Close search">Close</button>
+      </header>
+      <form id="search">
+        <label for="query">Search query</label>
+        <div class="query">
+          <input
+            id="query"
+            type="search"
+            maxlength="1000"
+            required
+            placeholder="What would you like to research?"
+          /><button id="submit" type="submit">Search</button>
+        </div>
+      </form>
+      <p class="privacy">
+        Your query is sent to Desearch when you search. Results are inserted
+        only when you choose.
+      </p>
+      <div class="actions">
+        <button id="settings">API key settings</button
+        ><button id="insert" hidden>Insert cited results</button>
+      </div>
+      <section id="key-settings" aria-label="API key settings" hidden>
+        <form id="key-form">
+          <label for="api-key">Desearch API key</label>
+          <div class="query">
+            <input
+              id="api-key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <button type="submit">Save key</button>
+          </div>
+        </form>
+        <p class="privacy">
+          Saved in this plugin's local browser storage on this device. This is
+          not an encrypted vault. The key is sent only to mcp.desearch.ai when
+          you search.
+        </p>
+        <button id="clear-key" type="button">Clear saved key</button>
+        <p id="key-status" role="status" aria-live="polite"></p>
+      </section>
+      <p id="status" role="status" aria-live="polite">
+        Add your API key in settings to begin.
+      </p>
+      <ol id="results"></ol>
+      <footer>
+        Desearch ·
+        <a
+          href="https://console.desearch.ai/api-keys"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Get an API key</a
+        >
+      </footer>
+    </main>
+    <script src="dist/index.js"></script>
+  </body>
+</html>

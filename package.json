@@ -1,0 +1,33 @@
+{
+  "name": "desearch-logseq-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Search the web with Desearch and insert cited results into Logseq.",
+  "author": "Desearch",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "index.html",
+  "engines": {
+    "node": "24.16.0"
+  },
+  "logseq": {
+    "id": "desearch-logseq-plugin",
+    "title": "Desearch",
+    "icon": "icon.svg"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "lint": "prettier --check .",
+    "build": "node scripts/build.js",
+    "package": "node scripts/package.js",
+    "smoke:live": "node scripts/live-smoke.js"
+  },
+  "dependencies": {
+    "@logseq/libs": "0.3.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.61.1",
+    "prettier": "3.10.1"
+  }
+}
