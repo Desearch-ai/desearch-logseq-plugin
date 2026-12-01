@@ -31,7 +31,7 @@ Complete the required exact-payload review and publication approval first. Merge
 The authorized actor uses their authenticated GitHub CLI session, outside Actions. Unset `GH_TOKEN`/`GITHUB_TOKEN` overrides first; never use an Actions `GITHUB_TOKEN` to create/publish the release, since it generally does not trigger another workflow. Verify the authenticated actor before proceeding. Create a lightweight tag at the exact approved commit and push that tag once. Then run from the approved checkout:
 
 ```sh
-gh release create v0.1.0 --repo Desearch-ai/desearch-logseq-plugin --verify-tag --title 'Desearch for Logseq 0.1.0' --notes-file release/notes.md --latest=false
+gh release create v0.1.0 --repo Desearch-ai/desearch-logseq-plugin --verify-tag --title 'Desearch for Logseq 0.1.0' --notes-file release/notes.md --latest
 ```
 
 This creates a published stable release initially without assets. Do not pass `--draft`. The workflow listens only to `release: published`, which also handles a human publishing a previously created draft. Draft `created`/`edited` events do not start the build. Do not subscribe to both `created` and `published`: that could duplicate the build. See [release event documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release) and [token trigger rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow).
