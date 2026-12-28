@@ -18,19 +18,20 @@ const found = {
     {
       type: "text",
       text: JSON.stringify({
-        data: [
+        results: [
           {
             title: "Logseq docs",
-            link: "https://docs.logseq.com/",
-            snippet: "Documentation",
+            url: "https://docs.logseq.com/",
+            highlights: ["Plugin guide", "Documentation"],
           },
         ],
       }),
     },
+    { type: "text", text: "Additional tool information" },
   ],
 };
 
-test("initializes, forwards session/version, notifies, then invokes only web-search", async () => {
+test("initializes, forwards session/version, notifies, then invokes only search-api", async () => {
   const calls = [];
   const fetchImpl = async (url, opts) => {
     assert.equal(url, ENDPOINT);
@@ -47,10 +48,6 @@ test("initializes, forwards session/version, notifies, then invokes only web-sea
     assert.equal(opts.headers["Mcp-Session-Id"], "test-session");
     if (body.method === "notifications/initialized")
       return new Response(null, { status: 202 });
-    assert.deepEqual(body.params, {
-      name: "web-search",
-      arguments: { query: "Logseq" },
-    });
     return rpc(2, found);
   };
   assert.deepEqual(
@@ -59,13 +56,29 @@ test("initializes, forwards session/version, notifies, then invokes only web-sea
       {
         title: "Logseq docs",
         url: "https://docs.logseq.com/",
-        snippet: "Documentation",
+        snippet: "Plugin guide Documentation",
       },
     ],
   );
   assert.deepEqual(
     calls.map((c) => c.method),
     ["initialize", "notifications/initialized", "tools/call"],
+  );
+  assert.deepEqual(calls[2].params, {
+    name: "search-api",
+    arguments: { query: "Logseq" },
+  });
+});
+
+test("search-api supports empty results and rows without highlights", () => {
+  assert.deepEqual(
+    normalizeResults({ structuredContent: { results: [] } }),
+    [],
+  );
+  const row = { title: "Logseq", url: "https://logseq.com/" };
+  assert.deepEqual(
+    normalizeResults({ structuredContent: { results: [row] } }),
+    [{ ...row, snippet: "" }],
   );
 });
 

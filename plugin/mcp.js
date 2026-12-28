@@ -66,17 +66,17 @@ export function normalizeResults(result) {
   }
   let payload = result?.structuredContent;
   if (!payload) {
-    const text = result?.content
-      ?.filter((item) => item.type === "text")
-      .map((item) => item.text)
-      .join("\n");
+    // The first text block holds the JSON. Later blocks are separate notices.
+    const text = result?.content?.find((item) => item.type === "text")?.text;
     try {
       payload = JSON.parse(text);
     } catch {
       throw new SearchError("response");
     }
   }
-  const rows = Array.isArray(payload) ? payload : payload?.data;
+  const rows = Array.isArray(payload)
+    ? payload
+    : (payload?.results ?? payload?.data);
   if (!Array.isArray(rows)) throw new SearchError("response");
   return rows.slice(0, 10).flatMap((row) => {
     try {
@@ -90,12 +90,17 @@ export function normalizeResults(result) {
       const title = String(row.title || "")
         .trim()
         .slice(0, 300);
+      const snippet =
+        row.snippet ||
+        (Array.isArray(row.highlights)
+          ? row.highlights.filter((text) => typeof text === "string").join(" ")
+          : "");
       return title
         ? [
             {
               title,
               url: url.href,
-              snippet: String(row.snippet || "").slice(0, 1000),
+              snippet: String(snippet).slice(0, 1000),
             },
           ]
         : [];
@@ -165,7 +170,7 @@ export async function searchWeb({ key, query, fetchImpl = globalThis.fetch }) {
   await request("notifications/initialized", {});
   const result = await request(
     "tools/call",
-    { name: "web-search", arguments: { query: query.trim() } },
+    { name: "search-api", arguments: { query: query.trim() } },
     2,
   );
   return normalizeResults(result);

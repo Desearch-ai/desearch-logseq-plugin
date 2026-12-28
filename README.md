@@ -34,7 +34,7 @@ Close the panel with **Close** or Escape. If insertion is unavailable, reopen fr
 
 ## Data and credentials
 
-The plugin sends your query and API key to **https://mcp.desearch.ai/mcp**, using the `web-search` MCP tool. Calls use your Desearch balance. It sends no graph contents. It has no telemetry, automatic searches or background indexing.
+When built from this source, the plugin sends your query and API key to **https://mcp.desearch.ai/mcp** and calls the `search-api` MCP tool. Calls use your Desearch balance. It sends no graph contents. It has no telemetry, automatic searches or background indexing.
 
 The key is saved in namespaced browser localStorage in Logseq's local profile, outside Logseq's host settings schema. It survives plugin reloads and is not written to your graph. This is plaintext local storage, not an encrypted vault or an isolation boundary from other code in the same browser origin. Protect your device/profile, use a dedicated key and revoke it in Desearch when needed. Clearing removes the active entry; it does not guarantee secure disk erasure. The plugin does not log keys, raw transport exceptions or server error bodies. Authentication failures show a generic settings message. Search results are external content; review links before opening or inserting them.
 
